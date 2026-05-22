@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#111827" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>India Options Watchlist Agent</title>
+<style>
+:root{--bg:#0b1220;--card:#111827;--muted:#9ca3af;--text:#f9fafb;--accent:#22c55e;--danger:#ef4444;--warn:#f59e0b;--line:#253044}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;padding:16px;max-width:720px;margin-inline:auto}.top{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#22c55e,#38bdf8);display:grid;place-items:center;font-weight:800;color:#06111f}.sub{color:var(--muted);font-size:13px;margin-top:3px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 24px rgba(0,0,0,.18)}label{font-size:13px;color:var(--muted);display:block;margin:10px 0 6px}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#0f172a;color:var(--text);padding:13px;font-size:16px}button{width:100%;border:0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;margin-top:12px;background:var(--accent);color:#04110a}.secondary{background:#1f2937;color:#e5e7eb}.danger{background:var(--danger);color:white}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pill{display:inline-block;padding:7px 10px;border-radius:999px;background:#1f2937;margin:4px 4px 4px 0;font-size:12px;color:#d1d5db}.score{font-size:42px;font-weight:800}.green{color:#22c55e}.red{color:#f87171}.yellow{color:#fbbf24}.muted{color:var(--muted)}.row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.small{font-size:12px}.idea{border-left:4px solid #22c55e}.no{border-left-color:#f59e0b}.footer{font-size:12px;color:#9ca3af;line-height:1.4}.hide{display:none}</style>
+</head>
+<body>
+<div class="top"><div class="logo">₹</div><div><h2 style="margin:0">India Options Watchlist Agent</h2><div class="sub">Paper trading assistant for NSE/BSE options • iPad friendly</div></div></div>
+<div class="card"><b>Mode:</b> Paper trading only. This app gives research ideas, not financial advice or trade execution.</div>
+<div class="card">
+  <h3>1) Market / Instrument</h3>
+  <div class="grid"><div><label>Exchange</label><select id="exchange"><option>NSE</option><option>BSE</option></select></div><div><label>Segment</label><select id="segment"><option>Index Options</option><option>Stock Options</option></select></div></div>
+  <label>Underlying / Symbol</label><input id="symbol" placeholder="Example: NIFTY, BANKNIFTY, SENSEX, RELIANCE" />
+  <div class="grid"><div><label>Current Price</label><input id="price" inputmode="decimal" placeholder="Example: 22500" /></div><div><label>Market Bias</label><select id="bias"><option>Auto / Unknown</option><option>Bullish</option><option>Bearish</option><option>Sideways</option></select></div></div>
+  <div class="grid"><div><label>RSI</label><input id="rsi" inputmode="decimal" placeholder="Optional" /></div><div><label>Volume vs Avg</label><select id="volume"><option>Normal</option><option>High</option><option>Very High</option><option>Low</option></select></div></div>
+  <div class="grid"><div><label>Trend</label><select id="trend"><option>Above EMA20/50</option><option>Below EMA20/50</option><option>Mixed</option></select></div><div><label>Event Risk</label><select id="eventRisk"><option>None known</option><option>Earnings/Fed/RBI nearby</option><option>Major news pending</option></select></div></div>
+</div>
+<div class="card">
+  <h3>2) Options Chain Quality</h3>
+  <div class="grid"><div><label>Open Interest</label><select id="oi"><option>High</option><option>Medium</option><option>Low</option></select></div><div><label>Option Volume</label><select id="optvol"><option>High</option><option>Medium</option><option>Low</option></select></div></div>
+  <div class="grid"><div><label>Bid/Ask Spread</label><select id="spread"><option>Tight</option><option>Medium</option><option>Wide</option></select></div><div><label>IV Level</label><select id="iv"><option>Normal</option><option>High</option><option>Very High</option><option>Low</option></select></div></div>
+  <button onclick="analyze()">Analyze Paper Trade Idea</button>
+  <button class="secondary" onclick="sample()">Load Sample</button>
+</div>
+<div id="result" class="card hide"></div>
+<div class="card">
+  <h3>Paper Trade Journal</h3>
+  <label>Notes / Entry Premium / Exit Premium</label><textarea id="notes" rows="4" placeholder="Example: Paper buy NIFTY 22500 CE at ₹120; exit plan 30% profit or 25% loss"></textarea>
+  <button onclick="saveJournal()">Save Journal Entry</button><button class="secondary" onclick="showJournal()">Show Journal</button><button class="danger" onclick="clearJournal()">Clear Journal</button>
+  <div id="journal" class="small muted"></div>
+</div>
+<div class="footer card">Use official/broker data before decisions. NSE’s site provides option-chain views for NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY and stock symbols. Broker/data APIs like Dhan can provide option chains, OI, greeks, volume, bid/ask and price data. Validate all numbers before placing any real order.</div>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+function n(id){return document.getElementById(id).value.trim()} function val(id){return document.getElementById(id).value}
+function analyze(){
+ let symbol=n('symbol').toUpperCase()||'SELECT SYMBOL'; let score=50; let reasons=[], risks=[];
+ const bias=val('bias'), trend=val('trend'), volume=val('volume'), oi=val('oi'), optvol=val('optvol'), spread=val('spread'), iv=val('iv'), ev=val('eventRisk');
+ if(trend==='Above EMA20/50'){score+=14; reasons.push('Price trend is bullish above EMA20/50.')} if(trend==='Below EMA20/50'){score+=14; reasons.push('Price trend is bearish below EMA20/50.')} if(trend==='Mixed'){score-=10; risks.push('Trend is mixed; avoid forced trades.')}
+ if(volume==='High'){score+=8; reasons.push('Underlying volume is high.')} if(volume==='Very High'){score+=12; reasons.push('Underlying volume is very high.')} if(volume==='Low'){score-=12; risks.push('Underlying volume is low.')}
+ if(oi==='High')score+=10; if(oi==='Medium')score+=3; if(oi==='Low'){score-=20; risks.push('Low open interest may cause poor fills.')}
+ if(optvol==='High')score+=10; if(optvol==='Medium')score+=3; if(optvol==='Low'){score-=18; risks.push('Low options volume.')}
+ if(spread==='Tight')score+=8; if(spread==='Medium')score-=3; if(spread==='Wide'){score-=22; risks.push('Wide bid/ask spread; avoid.')}
+ if(iv==='High'){score-=5; risks.push('High IV: premium may be expensive.')} if(iv==='Very High'){score-=18; risks.push('Very high IV: IV crush risk.')} if(iv==='Low')score+=3;
+ if(ev!=='None known'){score-=15; risks.push(ev + ' can create gap/IV-crush risk.')}
+ let rsi=parseFloat(n('rsi')); if(!isNaN(rsi)){ if(rsi>72){score-=8; risks.push('RSI looks overbought.')} else if(rsi<28){score-=8; risks.push('RSI looks oversold.')} else reasons.push('RSI is not extreme.'); }
+ score=Math.max(0,Math.min(100,Math.round(score)));
+ let opt='No Trade', expiry='No trade', strike='No trade';
+ if(score>=65){ if(bias==='Bearish'||trend==='Below EMA20/50'){ opt='PUT'; } else if(bias==='Sideways'){ opt='No Trade'; risks.push('Sideways bias: directional options may decay.'); } else { opt='CALL'; }
+   if(opt!=='No Trade'){ expiry='Prefer 2–6 weeks DTE for paper testing; avoid 0DTE initially.'; strike='ATM or slightly ITM for balanced paper trade; avoid far OTM lottery contracts.'; }
+ } else { risks.push('Score below threshold; watch only.'); }
+ let cls=score>=75?'green':score>=60?'yellow':'red';
+ document.getElementById('result').className='card idea '+(opt==='No Trade'?'no':'');
+ document.getElementById('result').innerHTML=`<h3>Research Output</h3><div class="pill">${symbol}</div><div class="pill">${document.getElementById('exchange').value}</div><div class="pill">${opt}</div><div class="score ${cls}">${score}/100</div><div class="row"><b>Suggestion</b><span>${opt==='No Trade'?'No Trade / Watchlist only':'Paper trade candidate'}</span></div><div class="row"><b>Expiry</b><span>${expiry}</span></div><div class="row"><b>Strike Logic</b><span>${strike}</span></div><h4>Why</h4><ul>${(reasons.length?reasons:['Not enough strong positive signals.']).map(x=>`<li>${x}</li>`).join('')}</ul><h4>Risks</h4><ul>${(risks.length?risks:['Standard options risk: premium can go to zero.']).map(x=>`<li>${x}</li>`).join('')}</ul><button onclick="copyResult()">Copy Result</button>`;
+}
+function copyResult(){navigator.clipboard.writeText(document.getElementById('result').innerText)}
+function sample(){document.getElementById('symbol').value='NIFTY';document.getElementById('price').value='22500';document.getElementById('bias').value='Auto / Unknown';document.getElementById('rsi').value='58';document.getElementById('volume').value='High';document.getElementById('trend').value='Above EMA20/50';document.getElementById('eventRisk').value='None known';document.getElementById('oi').value='High';document.getElementById('optvol').value='High';document.getElementById('spread').value='Tight';document.getElementById('iv').value='Normal';}
+function saveJournal(){let arr=JSON.parse(localStorage.getItem('journal')||'[]'); arr.unshift({dt:new Date().toLocaleString('en-IN'), text:document.getElementById('notes').value}); localStorage.setItem('journal',JSON.stringify(arr)); showJournal();}
+function showJournal(){let arr=JSON.parse(localStorage.getItem('journal')||'[]'); document.getElementById('journal').innerHTML=arr.map(x=>`<div class="card"><b>${x.dt}</b><br>${x.text}</div>`).join('')||'No journal entries yet.';}
+function clearJournal(){localStorage.removeItem('journal');showJournal();}
+</script>
+</body></html>
